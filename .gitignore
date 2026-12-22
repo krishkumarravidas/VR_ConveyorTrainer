@@ -29,3 +29,11 @@ Android_ASTC/
 .vscode/
 Thumbs.db
 .DS_Store
+
+# Local build logs
+Builds_uat.log
+
+# Epic First Person template content (add it from the editor, see README)
+/Content/Characters/
+/Content/FirstPerson/
+/Content/Input/

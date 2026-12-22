@@ -36,7 +36,8 @@ void ATrainerStepManager::BeginPlay()
 	// Fall back to finding things in the level if they were not wired.
 	if (!Interactor)
 	{
-		for (TActorIterator<AXRHandInteractor> It(GetWorld()); It; ++It) { Interactor = *It; break; }
+		TActorIterator<AXRHandInteractor> It(GetWorld());
+		if (It) { Interactor = *It; }
 	}
 	if (Parts.Num() == 0)
 	{

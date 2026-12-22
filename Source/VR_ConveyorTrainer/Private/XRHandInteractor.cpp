@@ -114,6 +114,7 @@ void AXRHandInteractor::Tick(float DeltaSeconds)
 
 	if (bHeadset)
 	{
+		FixVRHeight(PC->GetPawn(), XR);
 		AimDot->SetVisibility(false);
 		bool bAnyHand = false, bAnyController = false;
 		for (int32 i = 0; i < 2; ++i)
@@ -357,6 +358,41 @@ void AXRHandInteractor::FixDesktopCamera(APawn* Pawn)
 	{
 		Cam->SetWorldLocation(FVector(L.X, L.Y, WantZ));
 	}
+}
+
+void AXRHandInteractor::FixVRHeight(APawn* Pawn, IXRTrackingSystem* XR)
+{
+	if (!Pawn || !XR) return;
+
+	// Ask for floor-level tracking: the headset then reports the wearer's real eye height above their floor.
+	if (!bVRHeightFixed)
+	{
+		XR->SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
+	}
+
+	// Re-snap if the runtime switches origin (e.g. falls back to Local, or the user recenters).
+	const int32 Origin = (int32)XR->GetTrackingOrigin();
+	if (bVRHeightFixed && Origin == VRHeightOrigin) return;
+
+	// Find the level floor under the player (ignore the pawn and our own hand/tip meshes).
+	const FVector L = Pawn->GetActorLocation();
+	const FVector Start = L + FVector(0.f, 0.f, 50.f);
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(TrainerVRFloor), false, Pawn);
+	Params.AddIgnoredActor(this);
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, Start - FVector(0.f, 0.f, 1000.f), ECC_Visibility, Params))
+	{
+		return;
+	}
+
+	const bool bFloorOrigin = Origin == (int32)EHMDTrackingOrigin::LocalFloor || Origin == (int32)EHMDTrackingOrigin::Stage;
+	const float RootZ = Hit.ImpactPoint.Z + (bFloorOrigin ? 0.f : VRFallbackEyeHeight);
+	Pawn->SetActorLocation(FVector(L.X, L.Y, RootZ), false, nullptr, ETeleportType::TeleportPhysics);
+
+	bVRHeightFixed = true;
+	VRHeightOrigin = Origin;
+	UE_LOG(LogTemp, Log, TEXT("XRHandInteractor: VR origin %d (%s), floor at %.1f, pawn root %.1f -> %.1f"),
+		Origin, bFloorOrigin ? TEXT("floor") : TEXT("eye, using fallback height"), Hit.ImpactPoint.Z, L.Z, RootZ);
 }
 
 void AXRHandInteractor::HideHand(int32 Index)

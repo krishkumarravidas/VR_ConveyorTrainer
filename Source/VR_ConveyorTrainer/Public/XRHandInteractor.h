@@ -68,6 +68,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input|Desktop")
 	float DesktopEyeHeight = 165.f;
 
+	/** VR eye height used only if the headset cannot report a floor (seated/local tracking), cm above the floor. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input|VR")
+	float VRFallbackEyeHeight = 160.f;
+
 protected:
 	UPROPERTY(VisibleAnywhere, Category = "Input")
 	TObjectPtr<USceneComponent> Root;
@@ -100,6 +104,7 @@ private:
 	void UpdatePoke(int32 Index, const FVector& Tip);
 	void HideHand(int32 Index);
 	void FixDesktopCamera(APawn* Pawn);
+	void FixVRHeight(APawn* Pawn, class IXRTrackingSystem* XR);
 	static bool IsInteractable(AActor* Actor);
 
 	FTipState Tips_[2];
@@ -109,6 +114,8 @@ private:
 	ETrainerInputMode InputMode = ETrainerInputMode::Desktop;
 	bool bDesktopCameraFixed = false;
 	float DesktopFloorZ = 0.f;
+	bool bVRHeightFixed = false;
+	int32 VRHeightOrigin = -1;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> HandMID;
