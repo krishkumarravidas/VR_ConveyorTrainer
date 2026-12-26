@@ -234,10 +234,9 @@ void ATrainerPackingLine::BeginPlay()
 {
 	Super::BeginPlay();
 
-	for (TActorIterator<ATrainerLineFlow> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerLineFlow> It(GetWorld()); It)
 	{
 		Flow = *It;
-		break;
 	}
 	if (Flow.IsValid() && Flow->Path.Num())
 	{

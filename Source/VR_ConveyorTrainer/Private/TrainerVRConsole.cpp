@@ -75,10 +75,9 @@ void ATrainerVRConsole::BeginPlay()
 	Post->SetRelativeLocation(FVector(-3.f, 0.f, StandHeight * 0.5f));
 	Post->SetRelativeScale3D(FVector(0.06f, 0.08f, StandHeight / 100.f));
 
-	for (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It)
 	{
 		Manager = *It;
-		break;
 	}
 	if (Manager.IsValid())
 	{

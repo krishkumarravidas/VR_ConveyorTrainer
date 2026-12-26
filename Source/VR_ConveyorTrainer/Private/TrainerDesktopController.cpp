@@ -54,10 +54,9 @@ void ATrainerDesktopController::BeginPlay()
 		PlayerCameraManager->ViewPitchMax = 85.f;
 		CrouchMod = Cast<UTrainerCrouchCameraModifier>(PlayerCameraManager->AddNewCameraModifier(UTrainerCrouchCameraModifier::StaticClass()));
 	}
-	for (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It)
 	{
 		Manager = *It;
-		break;
 	}
 	SetInputMode(FInputModeGameOnly());
 	SetShowMouseCursor(false);

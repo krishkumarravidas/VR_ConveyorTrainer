@@ -44,10 +44,9 @@ void ATrainerPartActor::BeginPlay()
 	BuildZone();
 	BuildMarkers();
 
-	for (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It)
 	{
 		Manager = *It;
-		break;
 	}
 }
 

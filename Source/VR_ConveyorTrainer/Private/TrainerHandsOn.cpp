@@ -106,10 +106,9 @@ UStaticMeshComponent* ATrainerHandsOn::NewMesh(UStaticMesh* Mesh, const FTransfo
 void ATrainerHandsOn::Setup(ATrainerProcedureManager* InManager)
 {
 	Manager = InManager;
-	for (TActorIterator<ATrainerAudio> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerAudio> It(GetWorld()); It)
 	{
 		Audio = *It;
-		break;
 	}
 	BuildBench();
 	BuildJobs();

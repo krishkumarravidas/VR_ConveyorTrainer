@@ -56,15 +56,13 @@ void ATrainerAudio::BeginPlay()
 {
 	Super::BeginPlay();
 
-	for (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It)
 	{
 		Manager = *It;
-		break;
 	}
-	for (TActorIterator<ATrainerLineFlow> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerLineFlow> It(GetWorld()); It)
 	{
 		Flow = *It;
-		break;
 	}
 	if (Manager.IsValid())
 	{
@@ -102,11 +100,10 @@ void ATrainerAudio::BeginPlay()
 	}
 
 	// Packing cell: conveyor rumble plus a sound for each machine action.
-	for (TActorIterator<ATrainerPackingLine> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerPackingLine> It(GetWorld()); It)
 	{
 		It->OnPackEvent.AddDynamic(this, &ATrainerAudio::HandlePack);
 		if (UAudioComponent* C = MakeLoop(RollerRumble, It->GetConveyorCentre(), 120.f, 900.f)) { Loops.Add(C); }
-		break;
 	}
 }
 

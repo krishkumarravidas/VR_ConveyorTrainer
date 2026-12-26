@@ -85,15 +85,13 @@ void ATrainerLineFlow::BeginPlay()
 {
 	Super::BeginPlay();
 	BuildPath();
-	for (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerProcedureManager> It(GetWorld()); It)
 	{
 		Manager = *It;
-		break;
 	}
-	for (TActorIterator<ATrainerPackingLine> It(GetWorld()); It; ++It)
+	if (TActorIterator<ATrainerPackingLine> It(GetWorld()); It)
 	{
 		Packer = *It;
-		break;
 	}
 
 	auto MakeMovable = [](AActor* A)
@@ -200,10 +198,9 @@ void ATrainerLineFlow::BeginPlay()
 	// The motor assembly stations stand at the stop gates.
 	if (Packer.IsValid() && Gates.Num() > 0)
 	{
-		for (TActorIterator<ATrainerAssemblyLine> It(GetWorld()); It; ++It)
+		if (TActorIterator<ATrainerAssemblyLine> It(GetWorld()); It)
 		{
 			Assembler = *It;
-			break;
 		}
 		if (!Assembler.IsValid())
 		{

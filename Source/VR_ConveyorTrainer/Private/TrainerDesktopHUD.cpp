@@ -516,15 +516,13 @@ private:
 		}
 		if (Owner.IsValid() && Owner->GetWorld())
 		{
-			for (TActorIterator<ATrainerAssemblyLine> It(Owner->GetWorld()); It; ++It)
+			if (TActorIterator<ATrainerAssemblyLine> It(Owner->GetWorld()); It)
 			{
 				Bits.Add(FString::Printf(TEXT("Motors built: %d"), It->GetMotorsBuilt()));
-				break;
 			}
-			for (TActorIterator<ATrainerPackingLine> It(Owner->GetWorld()); It; ++It)
+			if (TActorIterator<ATrainerPackingLine> It(Owner->GetWorld()); It)
 			{
 				Bits.Add(FString::Printf(TEXT("Boxes packed: %d  shipped: %d"), It->GetBoxesPacked(), It->GetBoxesShipped()));
-				break;
 			}
 		}
 		if (const ATrainerDesktopController* C = PC())
@@ -611,10 +609,9 @@ ATrainerLineFlow* ATrainerDesktopHUD::GetFlow() const
 {
 	if (!Flow.IsValid() && GetWorld())
 	{
-		for (TActorIterator<ATrainerLineFlow> It(GetWorld()); It; ++It)
+		if (TActorIterator<ATrainerLineFlow> It(GetWorld()); It)
 		{
 			Flow = *It;
-			break;
 		}
 	}
 	return Flow.Get();

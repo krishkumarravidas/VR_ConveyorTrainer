@@ -70,7 +70,8 @@ Machine sounds, alarms and feedback sounds, plus 104 spoken lines that read out 
 ### What has been tested
 - Automated runs in the editor, without a headset. All five repairs run from start to finish on both U-line maps: with simulated hands on the VR map, and with keyboard and mouse input on the desktop map.
 - In a long run the line built 22 motors and shipped 16, stopped when a fault tripped it, and carried on afterwards.
-- **Not tested yet:** the U-line on a Quest (grabbing and turning with real hands or controllers, clipboard position, frame rate). There is no Quest build from UE 5.9 yet.
+- **Quest build:** `L_ULine` packages for Quest from UE 5.9 without errors (Development, ASTC). Its lighting was checked on a PC with Unreal's mobile renderer.
+- **Not tested yet:** the U-line on a real Quest (grabbing and turning with real hands or controllers, clipboard position, frame rate).
 
 ## Problem
 New maintenance technicians often meet real equipment before they can name its parts or follow a fault-reporting workflow. This prototype lets a trainee practise that workflow safely in VR first: identify the main conveyor components, spot an obvious fault, and choose a sensible high-level response (report and escalate to qualified maintenance). The U-line then lets them rehearse the order of a full repair, from stopping and isolating the line to restarting it.
@@ -175,7 +176,8 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
 - Open `VR_ConveyorTrainer.uproject` with UE 5.9 and let it build the module.
 - **For `L_ULine_Desktop` only:** Epic's First Person template files are not in this repo. In the editor's Content Browser choose **Add > Add Feature or Content Pack > First Person** so that `Content/FirstPerson`, `Content/Characters` and `Content/Input` exist, then restart the editor. The VR map does not need them.
 - If a U-line map says "Lighting needs to be rebuilt", run **Build > Lighting**.
-- For Quest builds, install the **Android** option for 5.9 in the Epic Games Launcher.
+- For Quest builds, install the **Android** option for 5.9 in the Epic Games Launcher, and set `NDKROOT` to NDK r27c and `JAVA_HOME` to JDK 21 (Java 25 is too new for the Gradle version Unreal uses).
+- `L_ULine` has no exposure volume on purpose. With `r.MobileHDR=False` the Quest ignores exposure settings, so its baked ceiling lights are set to 35 lumens to look right without one. `L_ULine_Desktop` uses brighter lights and an exposure volume.
 - Rebuild both inspection trainer maps from script (optional, editor closed): `UnrealEditor-Cmd.exe VR_ConveyorTrainer.uproject -run=pythonscript -script=Scripts/build_conveyor_level.py`
 - Rebuild and take a screenshot of every step of the inspection trainer in one go (the script has a UE 5.8 path in it, so change `$engine` first): `powershell -ExecutionPolicy Bypass -File Scripts\rebuild_and_tour.ps1` (add `-SkipBuild`, `-Map L_ConveyorTrainer_Playtest`, or `-Fault 0|1|2` to force the belt, roller or motor fault). Images land in `Saved/Screenshots/WindowsEditor`.
 
@@ -196,7 +198,7 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
 - `TrainerButton` / `TrainerPanel`: industrial push buttons and whiteboard / clipboard / sign boards
 
 ## Next steps
-- Package the U-line map to Quest and test hands and controllers. Tune poke and grab distances, text size and the roller height on the device.
+- Test the U-line build on a Quest with hands and controllers. Tune poke and grab distances, text size and the roller height on the device.
 - Record the backup demo video and finalise this README
 - Have the instructor review the checklist wording
 - Possible later work: data logging for the U-line
