@@ -1,6 +1,6 @@
 # VR Conveyor Belt Inspection & Fault-Diagnosis Trainer
 
-A VR prototype for Meta Quest that walks a novice through the basic parts of a conveyor system and a guided fault-identification workflow. Built for the AR/VR Tech Team 7-day industry showcase (Project 02).
+A VR prototype for Meta Quest with two trainers. The **U-line fault trainer** has the trainee repair five faults on a running production line, step by step. The **inspection trainer** teaches the basic parts of a conveyor and how to spot and report a fault. Both can also be played on a PC without a headset. Built for the AR/VR Tech Team 7-day industry showcase (Project 02).
 
 > **Simulation only.** This is procedural familiarization. It is not a real lockout/tagout procedure and not a safety certification or training accreditation.
 
@@ -55,7 +55,7 @@ Machine sounds, alarms and feedback sounds, plus 81 spoken lines that read out e
 - **Not tested yet:** the U-line on a Quest (poking parts, clipboard position, frame rate). There is no Quest build from UE 5.9 yet.
 
 ## Problem
-New maintenance technicians often meet real equipment before they can name its parts or follow a fault-reporting workflow. This prototype lets a trainee practise that workflow safely in VR first: identify the main conveyor components, spot an obvious fault, and choose a sensible high-level response (report and escalate to qualified maintenance).
+New maintenance technicians often meet real equipment before they can name its parts or follow a fault-reporting workflow. This prototype lets a trainee practise that workflow safely in VR first: identify the main conveyor components, spot an obvious fault, and choose a sensible high-level response (report and escalate to qualified maintenance). The U-line then lets them rehearse the order of a full repair, from stopping and isolating the line to restarting it.
 
 ## Target user
 Novice or trainee maintenance technicians in manufacturing and facilities settings, and the lab funder evaluating VR training use cases.
@@ -105,15 +105,6 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
   - one CSV row per finished run in `Saved/Playtest/playtest_runs.csv`, with the fault, per-step seconds and pass/fail
   - the board also shows which part is faulty this round, for the person running the test
 
-![Welcome: factory bay, Line 2 running](Docs/Screenshots/01_welcome_factory.png)
-![Checklist on the control box (belt stopping)](Docs/Screenshots/02_control_box_checklist.png)
-![Inspecting the damaged idler roller](Docs/Screenshots/03_inspect_roller.png)
-![Completion summary](Docs/Screenshots/04_complete.png)
-![Playtest board and clipboard](Docs/Screenshots/05_playtest_board.png)
-![Fault: torn belt](Docs/Screenshots/06_fault_belt.png)
-![Fault: oil leak under the motor housing](Docs/Screenshots/07_fault_motor.png)
-![Motor housing on its plinth, belt feeding into it](Docs/Screenshots/08_machine_plinth.png)
-
 ## Planned / not verified yet
 - A full test on the headset (Quest 2/3), with hands and with controllers, plus the recorded backup demo video
 - Instructor review of the simulated checklist wording
@@ -144,12 +135,13 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
 ## Limitations
 - Simulation only. Not a real lockout/tagout procedure and not a safety certification.
 - Inspection trainer: one scene, one fault per round, one diagnosis decision.
-- No mechanical simulation, repair animation, torque specifications or electrical system.
+- U-line: five fixed fault procedures. Repairs are simplified to one action per step.
+- No physics-based mechanical simulation, torque specifications or working electrical system.
 - Tested on desktop only so far. Fingertip poke, controller-tip poke and the hand-tracking manifest entries still need a Quest test.
-- Parts must be reached physically (poke only). The roller ends are at about 55 cm, so trainees need to bend down a little. Check that this is comfortable on device.
-- About 170 separate mesh actors and 4 movable lights. Check frame rate on a Quest 2 and merge meshes or bake lighting if needed.
-- Step logic is written in C++ and exposed to Blueprint (events, dispatchers and editable properties), rather than drawn as a Blueprint graph.
-- Lights are movable (no baked lighting yet).
+- In VR, parts must be reached physically (poke only). In the inspection trainer the roller ends are at about 55 cm, so trainees need to bend down a little. Check that this is comfortable on device.
+- The inspection level has about 170 separate mesh actors and 4 movable lights. Check frame rate on a Quest 2 and merge meshes or bake lighting if needed.
+- Trainer logic is written in C++ and exposed to Blueprint (events, dispatchers and editable properties), rather than drawn as a Blueprint graph.
+- The inspection level's lights are movable (no baked lighting yet).
 
 ## Setup
 - Unreal Engine 5.9, C++ + Blueprint project (Visual Studio 2022+ with the "Game development with C++" workload to compile)
