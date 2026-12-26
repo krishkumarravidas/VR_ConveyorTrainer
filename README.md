@@ -105,15 +105,6 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
   - one CSV row per finished run in `Saved/Playtest/playtest_runs.csv`, with the fault, per-step seconds and pass/fail
   - the board also shows which part is faulty this round, for the person running the test
 
-![Welcome: factory bay, Line 2 running](Docs/Screenshots/01_welcome_factory.png)
-![Checklist on the control box (belt stopping)](Docs/Screenshots/02_control_box_checklist.png)
-![Inspecting the damaged idler roller](Docs/Screenshots/03_inspect_roller.png)
-![Completion summary](Docs/Screenshots/04_complete.png)
-![Playtest board and clipboard](Docs/Screenshots/05_playtest_board.png)
-![Fault: torn belt](Docs/Screenshots/06_fault_belt.png)
-![Fault: oil leak under the motor housing](Docs/Screenshots/07_fault_motor.png)
-![Motor housing on its plinth, belt feeding into it](Docs/Screenshots/08_machine_plinth.png)
-
 ## Planned / not verified yet
 - A full test on the headset (Quest 2/3), with hands and with controllers, plus the recorded backup demo video
 - Instructor review of the simulated checklist wording
