@@ -93,6 +93,23 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Part")
 	TArray<FTrainerMarker> Markers;
 
+	/** Off when real items (padlock, clamps) are fitted by hand instead of the marker boxes. */
+	bool bUseMarkerBoxes = true;
+
+	// ---- hands-on work: a hand moves the part between its open and closed pose
+	FTransform GetClosedTransform(int32 Index) const { return ClosedTransforms.IsValidIndex(Index) ? ClosedTransforms[Index] : FTransform::Identity; }
+	FTransform GetPoseAt(int32 Index, float Alpha) const;
+	/** Bounds of all targets as the level placed them. */
+	FBox GetClosedBox() const { return ClosedBox; }
+	/** Touch zone as it is now. */
+	FBox GetZoneBox() const;
+	/** First target held at this transform; the others keep their place around it. */
+	void SetCarried(const FTransform& FirstTarget);
+	/** 0 = closed pose, 1 = open pose. */
+	void SetPreview(float Alpha);
+	/** The hand let go: ease to where the part belongs (open or closed). */
+	void EndManual();
+
 	// ---- runtime API (also used by the VR side later)
 
 	/** "Verb.PartId" of the action the next interaction will try. */
@@ -183,6 +200,12 @@ private:
 	bool bLatched = false;
 	bool bHovered = false;
 	float OpenAlpha = 0.f;
+	bool bManual = false;
+	float SettleAlpha = 1.f;
+	TArray<FTransform> ManualBase;
+	TArray<FTransform> SettleFrom;
+	FBox ClosedBox = FBox(FVector::ZeroVector, FVector::ZeroVector);
+	void BeginManual();
 	FTimerHandle PressTimer;
 	TWeakObjectPtr<ATrainerProcedureManager> Manager;
 };

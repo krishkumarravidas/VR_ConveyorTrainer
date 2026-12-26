@@ -1,4 +1,5 @@
 #include "TrainerAudio.h"
+#include "UObject/ConstructorHelpers.h"
 #include "TrainerProcedureManager.h"
 #include "TrainerLineFlow.h"
 #include "TrainerPackingLine.h"
@@ -30,6 +31,25 @@ ATrainerAudio::ATrainerAudio()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+
+	auto Add = [this](const FString& Name)
+	{
+		ConstructorHelpers::FObjectFinder<USoundBase> F(*FString::Printf(TEXT("/Game/Trainer/Audio/VO/%s.%s"), *Name, *Name));
+		if (F.Object) { MoreVoice.Add(FName(*Name), F.Object); }
+	};
+	const int32 StepCounts[] = { 14, 13, 14, 15, 16 };
+	for (int32 s = 0; s < 5; ++s)
+	{
+		for (int32 i = 1; i <= StepCounts[s]; ++i) { Add(FString::Printf(TEXT("VO_S%d_Step%02d"), s + 1, i)); }
+	}
+	for (int32 i = 1; i <= 13; ++i) { Add(FString::Printf(TEXT("VO_Use%02d"), i)); }
+}
+
+USoundBase* ATrainerAudio::FindVoice(FName Line) const
+{
+	const TObjectPtr<USoundBase>* V = Voice.Find(Line);
+	if (!V || !*V) { V = MoreVoice.Find(Line); }
+	return V ? V->Get() : nullptr;
 }
 
 void ATrainerAudio::BeginPlay()
@@ -96,6 +116,8 @@ void ATrainerAudio::HandlePack(FName Event, FVector Location)
 	else if (Event == TEXT("BoxErect")) { PlayAt(GateArm, Location, 0.7f); }
 	else if (Event == TEXT("Lid") || Event == TEXT("Stack")) { PlayAt(PalletDrop, Location, 0.6f); }
 	else if (Event == TEXT("Tape")) { PlayAt(Tool, Location, 0.8f); }
+	else if (Event == TEXT("Fit")) { PlayAt(PalletDrop, Location, 0.35f); }
+	else if (Event == TEXT("Screws")) { PlayAt(Tool, Location, 0.6f); }
 	else if (Event == TEXT("Ship")) { PlayAt(StartUp, Location, 0.5f); }
 }
 
@@ -141,9 +163,9 @@ void ATrainerAudio::Tick(float DeltaSeconds)
 	{
 		const FName Line = VoiceQueue[0];
 		VoiceQueue.RemoveAt(0);
-		if (const TObjectPtr<USoundBase>* S = Voice.Find(Line))
+		if (USoundBase* S = FindVoice(Line))
 		{
-			VoiceComp->SetSound(*S);
+			VoiceComp->SetSound(S);
 			VoiceComp->SetVolumeMultiplier(VoiceVolume);
 			VoiceComp->Play();
 			LastSpoken = Line;
@@ -169,7 +191,7 @@ int32 ATrainerAudio::GetPlayingLoopCount() const
 
 void ATrainerAudio::Queue(FName Line)
 {
-	if (bSpeakInstructions && Voice.Contains(Line))
+	if (bSpeakInstructions && FindVoice(Line))
 	{
 		VoiceQueue.Add(Line);
 	}

@@ -2,6 +2,7 @@
 #include "TrainerButton.h"
 #include "TrainerPanel.h"
 #include "TrainerProcedureManager.h"
+#include "TrainerHandsOn.h"
 #include "TrainerStyle.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -228,6 +229,13 @@ void ATrainerVRConsole::Tick(float DeltaSeconds)
 			TryAttachHandPanel();
 		}
 	}
+	// what the hands have to do changes within a step
+	const FString Now = Manager.IsValid() && Manager->GetHandsOn() ? Manager->GetHandsOn()->GetHint() : FString();
+	if (Now != LastWorkHint)
+	{
+		LastWorkHint = Now;
+		Refresh();
+	}
 	if (HandPanel && FeedbackUntil > 0.0 && GetWorld()->GetTimeSeconds() > FeedbackUntil)
 	{
 		FeedbackUntil = 0.0;
@@ -328,7 +336,11 @@ void ATrainerVRConsole::Refresh()
 			Lines.Add(FString::Printf(TEXT("%s %d. %s"), Mark, i + 1, *S->Steps[i].Text));
 		}
 		Body = FString::Join(Lines, TEXT("\n"));
-		Footer = S->Steps.IsValidIndex(Step) ? S->Steps[Step].Hint : FString();
+		Footer = M->GetHandsOn() ? M->GetHandsOn()->GetHint() : FString();
+		if (Footer.IsEmpty() && S->Steps.IsValidIndex(Step))
+		{
+			Footer = S->Steps[Step].Hint;
+		}
 		Accent = TrainerStyle::Accent;
 	}
 

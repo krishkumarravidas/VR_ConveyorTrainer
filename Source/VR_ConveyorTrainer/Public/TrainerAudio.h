@@ -72,6 +72,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Audio")
 	void Say(FName Line);
 
+	/** Speak a line when the current one is finished. */
+	void SayAfter(FName Line) { Queue(Line); }
+
+	/** Small tool / part click. */
+	void PlayClick(const FVector& At, float Volume) { PlayAt(Button, At, Volume); }
+
 	UFUNCTION(BlueprintPure, Category = "Audio")
 	FName GetLastSpokenLine() const { return LastSpoken; }
 
@@ -95,6 +101,11 @@ private:
 	void Play2D(USoundBase* Sound, float Volume = 1.f);
 	UAudioComponent* MakeLoop(USoundBase* Sound, const FVector& Location, float Radius, float Falloff);
 	FVector MotorLocation() const;
+
+	USoundBase* FindVoice(FName Line) const;
+
+	/** Lines added after the maps were set up (used when Voice has no entry). */
+	UPROPERTY(Transient) TMap<FName, TObjectPtr<USoundBase>> MoreVoice;
 
 	TWeakObjectPtr<ATrainerProcedureManager> Manager;
 	TWeakObjectPtr<ATrainerLineFlow> Flow;

@@ -1,5 +1,8 @@
 #include "TrainerProcedureManager.h"
 #include "TrainerLineFlow.h"
+#include "TrainerHandsOn.h"
+#include "TrainerWarehouse.h"
+#include "Kismet/GameplayStatics.h"
 #include "TrainerPartActor.h"
 #include "TrainerStyle.h"
 #include "Engine/StaticMeshActor.h"
@@ -48,13 +51,15 @@ void ATrainerProcedureManager::BuildDefaultScenarios()
 	auto Wrap = [](const FString& Iso, const FString& IsoName, TArray<FTrainerProcedureStep> Middle)
 	{
 		TArray<FTrainerProcedureStep> S;
+		S.Add(MakeStep(TEXT("Put on your helmet and safety glasses"), TEXT("They hang on the tool bench. Pick up each one and put it on."), { TEXT("Wear.Head") }));
 		S.Add(MakeStep(TEXT("Stop the line"), TEXT("Press STOP on the control cabinet door, or push any red E-stop."), { TEXT("Stop.*"), TEXT("EStop.*") }));
-		S.Add(MakeStep(FString::Printf(TEXT("Switch OFF %s"), *IsoName), TEXT("Turn the red isolator handle to OFF. The STOP button alone does not count."), { *FString::Printf(TEXT("Off.%s"), *Iso) }));
-		S.Add(MakeStep(TEXT("Fit your padlock and danger tag"), TEXT("Lock the isolator in OFF and hang your tag on it."), { *FString::Printf(TEXT("Lock.%s"), *Iso) }));
+		S.Add(MakeStep(FString::Printf(TEXT("Switch OFF %s"), *IsoName), TEXT("Grab the red isolator handle and turn it to OFF. The STOP button alone does not count."), { *FString::Printf(TEXT("Off.%s"), *Iso) }));
+		S.Add(MakeStep(TEXT("Fit your padlock and danger tag"), TEXT("Take them from the bench and hang them on the isolator handle."), { *FString::Printf(TEXT("Lock.%s"), *Iso) }));
 		S.Add(MakeStep(TEXT("Prove it is dead: try START"), TEXT("Press START on the cabinet. The line must NOT start."), { TEXT("Start.*") }));
+		S.Add(MakeStep(TEXT("Put on your work gloves"), TEXT("Only now: gloves near moving rollers can drag your hand in."), { TEXT("Wear.Gloves") }));
 		S.Append(Middle);
 		S.Add(MakeStep(TEXT("Remove your padlock and tag"), TEXT("Only when the guards are back on and everyone is clear."), { *FString::Printf(TEXT("Unlock.%s"), *Iso) }));
-		S.Add(MakeStep(TEXT("Switch the isolator back ON"), TEXT(""), { *FString::Printf(TEXT("On.%s"), *Iso) }));
+		S.Add(MakeStep(TEXT("Switch the isolator back ON"), TEXT("Turn the handle back up."), { *FString::Printf(TEXT("On.%s"), *Iso) }));
 		S.Add(MakeStep(TEXT("Restart: press START"), TEXT("Release any E-stop you pushed in first."), { TEXT("Start.*") }));
 		return S;
 	};
@@ -70,11 +75,11 @@ void ATrainerProcedureManager::BuildDefaultScenarios()
 		S.FaultParts = { TEXT("PE2"), TEXT("ZC2") };
 		S.Isolator = *Iso1;
 		S.Steps = Wrap(Iso1, Iso1Name, {
-			MakeStep(TEXT("Take the cover off the zone 2 controller"), TEXT("Operator side of the roller buffer, middle zone."), { TEXT("Open.ZC2") }),
-			MakeStep(TEXT("Read the sensor LED on the controller board"), TEXT(""), { TEXT("Inspect.ZC2") }),
+			MakeStep(TEXT("Unscrew the zone 2 controller cover and lift it off"), TEXT("Screwdriver, two screws. Operator side of the roller buffer, middle zone."), { TEXT("Open.ZC2") }),
+			MakeStep(TEXT("Read the sensor LED on the controller board"), TEXT("Look closely at the board."), { TEXT("Inspect.ZC2") }),
 			MakeStep(TEXT("Check the zone 2 photo eye"), TEXT("Drive side of zone 2. Is it pointing at its reflector?"), { TEXT("Inspect.PE2") }),
-			MakeStep(TEXT("Realign the photo eye and wipe the lens"), TEXT(""), { TEXT("Fix.PE2") }),
-			MakeStep(TEXT("Refit the zone controller cover"), TEXT(""), { TEXT("Close.ZC2") }) });
+			MakeStep(TEXT("Realign the photo eye and wipe the lens"), TEXT("Twist it straight by hand, then wipe it with the cloth."), { TEXT("Fix.PE2") }),
+			MakeStep(TEXT("Refit the zone controller cover"), TEXT("Put it back and tighten both screws."), { TEXT("Close.ZC2") }) });
 		Scenarios.Add(S);
 	}
 	{
@@ -85,10 +90,10 @@ void ATrainerProcedureManager::BuildDefaultScenarios()
 		S.FaultParts = { TEXT("Roller6") };
 		S.Isolator = *Iso2;
 		S.Steps = Wrap(Iso2, Iso2Name, {
-			MakeStep(TEXT("Unbolt and lift off the chain guard"), TEXT("Return side, the yellow guard over the chains."), { TEXT("Open.ChainGuard") }),
+			MakeStep(TEXT("Unbolt and lift off the chain guard"), TEXT("Spanner, four bolts. Return side, the yellow guard over the chains."), { TEXT("Open.ChainGuard") }),
 			MakeStep(TEXT("Find the seized roller"), TEXT("Look along the chain-driven rollers: one is rusty and does not turn."), { TEXT("Inspect.Roller6") }),
-			MakeStep(TEXT("Swap in a new roller and refit its chain"), TEXT(""), { TEXT("Fix.Roller6") }),
-			MakeStep(TEXT("Refit and bolt the chain guard"), TEXT(""), { TEXT("Close.ChainGuard") }) });
+			MakeStep(TEXT("Pull out the seized roller and fit a new one"), TEXT("The new roller is on the tool bench."), { TEXT("Fix.Roller6") }),
+			MakeStep(TEXT("Refit and bolt the chain guard"), TEXT("Put it back and tighten all four bolts with the spanner."), { TEXT("Close.ChainGuard") }) });
 		Scenarios.Add(S);
 	}
 	{
@@ -99,11 +104,11 @@ void ATrainerProcedureManager::BuildDefaultScenarios()
 		S.FaultParts = { TEXT("DriftSwitch"), TEXT("TakeUp"), TEXT("BeltTrack") };
 		S.Isolator = *Iso2;
 		S.Steps = Wrap(Iso2, Iso2Name, {
-			MakeStep(TEXT("Take off the tail-end nip guard"), TEXT("Station belt tail, where the roller buffer hands over."), { TEXT("Open.TailGuard") }),
+			MakeStep(TEXT("Unbolt the tail-end nip guard and take it off"), TEXT("Spanner, two bolts. Station belt tail, where the roller buffer hands over."), { TEXT("Open.TailGuard") }),
 			MakeStep(TEXT("Check the drift switch and the belt edge"), TEXT("Drive side, near the head end of the station belt."), { TEXT("Inspect.DriftSwitch") }),
-			MakeStep(TEXT("Adjust the drive-side take-up bolt"), TEXT("Tail end, drive side: square the tail pulley so the belt runs centre."), { TEXT("Fix.TakeUp") }),
-			MakeStep(TEXT("Reset the drift switch arm"), TEXT(""), { TEXT("Reset.DriftSwitch") }),
-			MakeStep(TEXT("Refit the tail nip guard"), TEXT(""), { TEXT("Close.TailGuard") }) });
+			MakeStep(TEXT("Adjust the drive-side take-up bolt"), TEXT("Spanner, clockwise. Tail end, drive side: this squares the tail pulley so the belt runs centre."), { TEXT("Fix.TakeUp") }),
+			MakeStep(TEXT("Reset the drift switch arm"), TEXT("Push the arm upright by hand."), { TEXT("Reset.DriftSwitch") }),
+			MakeStep(TEXT("Refit the tail nip guard"), TEXT("Put it back and tighten both bolts."), { TEXT("Close.TailGuard") }) });
 		Scenarios.Add(S);
 	}
 	{
@@ -114,12 +119,12 @@ void ATrainerProcedureManager::BuildDefaultScenarios()
 		S.FaultParts = { TEXT("Splice") };
 		S.Isolator = *Iso2;
 		S.Steps = Wrap(Iso2, Iso2Name, {
-			MakeStep(TEXT("Unbolt the side mesh guard by the splice"), TEXT("Operator side, middle of the station belt."), { TEXT("Open.MeshPanel2") }),
-			MakeStep(TEXT("Inspect the splice"), TEXT(""), { TEXT("Inspect.Splice") }),
-			MakeStep(TEXT("Clamp the belt either side of the splice"), TEXT("So the belt cannot move while you cut it."), { TEXT("Clamp.Splice") }),
-			MakeStep(TEXT("Cut the ends square and fit a new hinged splice"), TEXT(""), { TEXT("Fix.Splice") }),
-			MakeStep(TEXT("Remove the belt clamps"), TEXT(""), { TEXT("Unclamp.Splice") }),
-			MakeStep(TEXT("Refit the side mesh guard"), TEXT(""), { TEXT("Close.MeshPanel2") }) });
+			MakeStep(TEXT("Unbolt the side mesh guard by the splice"), TEXT("Spanner, four bolts. Operator side, middle of the station belt."), { TEXT("Open.MeshPanel2") }),
+			MakeStep(TEXT("Inspect the splice"), TEXT("Get close and look along the joint."), { TEXT("Inspect.Splice") }),
+			MakeStep(TEXT("Clamp the belt either side of the splice"), TEXT("Two clamps from the bench, so the belt cannot move while you cut it."), { TEXT("Clamp.Splice") }),
+			MakeStep(TEXT("Cut the ends square and fit a new hinged splice"), TEXT("Belt cutter first, then lay the new splice over the cut."), { TEXT("Fix.Splice") }),
+			MakeStep(TEXT("Remove the belt clamps"), TEXT("Take both off."), { TEXT("Unclamp.Splice") }),
+			MakeStep(TEXT("Refit the side mesh guard"), TEXT("Put it back and tighten all four bolts."), { TEXT("Close.MeshPanel2") }) });
 		Scenarios.Add(S);
 	}
 	{
@@ -130,13 +135,13 @@ void ATrainerProcedureManager::BuildDefaultScenarios()
 		S.FaultParts = { TEXT("Motor"), TEXT("Overload") };
 		S.Isolator = *Iso2;
 		S.Steps = Wrap(Iso2, Iso2Name, {
-			MakeStep(TEXT("Take off the motor fan cover"), TEXT("Station belt head end, drive side: the blue motor."), { TEXT("Open.FanCover") }),
-			MakeStep(TEXT("Inspect the fan and cooling fins"), TEXT(""), { TEXT("Inspect.Motor") }),
-			MakeStep(TEXT("Clean the fan grille and the motor fins"), TEXT(""), { TEXT("Fix.Motor") }),
-			MakeStep(TEXT("Refit the fan cover"), TEXT(""), { TEXT("Close.FanCover") }),
-			MakeStep(TEXT("Open the control cabinet door"), TEXT(""), { TEXT("Open.CabinetDoor") }),
+			MakeStep(TEXT("Unscrew the motor fan cover and take it off"), TEXT("Screwdriver, three screws. Station belt head end, drive side: the blue motor."), { TEXT("Open.FanCover") }),
+			MakeStep(TEXT("Inspect the fan and cooling fins"), TEXT("Look closely at the open end of the motor."), { TEXT("Inspect.Motor") }),
+			MakeStep(TEXT("Clean the fan grille and the motor fins"), TEXT("Use the brush, along the fins."), { TEXT("Fix.Motor") }),
+			MakeStep(TEXT("Refit the fan cover"), TEXT("Put it back and tighten all three screws."), { TEXT("Close.FanCover") }),
+			MakeStep(TEXT("Open the control cabinet door"), TEXT("Grab the edge and swing it open."), { TEXT("Open.CabinetDoor") }),
 			MakeStep(TEXT("Press RESET on the tripped overload relay"), TEXT("Inside the cabinet, under the contactors: the blue button."), { TEXT("Reset.Overload") }),
-			MakeStep(TEXT("Close the cabinet door"), TEXT(""), { TEXT("Close.CabinetDoor") }) });
+			MakeStep(TEXT("Close the cabinet door"), TEXT("Swing it shut."), { TEXT("Close.CabinetDoor") }) });
 		Scenarios.Add(S);
 	}
 }
@@ -188,6 +193,16 @@ void ATrainerProcedureManager::BeginPlay()
 void ATrainerProcedureManager::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (!HandsOn)
+	{
+		// first frame: every part knows its place by now
+		HandsOn = GetWorld()->SpawnActor<ATrainerHandsOn>();
+		HandsOn->Setup(this);
+		if (!UGameplayStatics::GetActorOfClass(this, ATrainerWarehouse::StaticClass()))
+		{
+			GetWorld()->SpawnActor<ATrainerWarehouse>();
+		}
+	}
 	if (Phase == ETrainerPhase::FaultRunning && GetWorld()->GetTimeSeconds() >= TripAt)
 	{
 		Trip();
@@ -279,6 +294,20 @@ void ATrainerProcedureManager::ResetAllParts()
 			P->ResetPart();
 		}
 	}
+	if (HandsOn)
+	{
+		HandsOn->ResetWork();
+	}
+}
+
+bool ATrainerProcedureManager::IsExpected(FName Action) const
+{
+	return Phase == ETrainerPhase::Procedure ? FindStepFor(Action, StepIndex) == StepIndex : Phase != ETrainerPhase::FaultRunning;
+}
+
+void ATrainerProcedureManager::PostNote(const FString& Text)
+{
+	Message(Text, MsgInfo);
 }
 
 bool ATrainerProcedureManager::TryPartAction(ATrainerPartActor* Part)

@@ -6,6 +6,7 @@
 #include "TrainerProcedureManager.generated.h"
 
 class ATrainerPartActor;
+class ATrainerHandsOn;
 class AStaticMeshActor;
 class UMaterialInstanceDynamic;
 
@@ -111,6 +112,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Procedure")
 	ATrainerPartActor* FindPart(FName PartId) const;
 
+	/** The work done with hands and tools (spawned at play). */
+	UFUNCTION(BlueprintPure, Category = "Procedure")
+	ATrainerHandsOn* GetHandsOn() const { return HandsOn; }
+
+	/** Is this action the current step (or allowed, in free play)? */
+	bool IsExpected(FName Action) const;
+
+	/** Tell the trainee something without counting it. */
+	void PostNote(const FString& Text);
+
 	const FTrainerScenario* GetScenario() const { return Scenarios.IsValidIndex(ScenarioIndex) ? &Scenarios[ScenarioIndex] : nullptr; }
 
 private:
@@ -132,6 +143,9 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<ATrainerPartActor>> Parts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ATrainerHandsOn> HandsOn;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AActor>> Spinners;
