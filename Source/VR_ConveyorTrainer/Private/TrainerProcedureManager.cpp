@@ -2,6 +2,7 @@
 #include "TrainerLineFlow.h"
 #include "TrainerHandsOn.h"
 #include "TrainerWarehouse.h"
+#include "Kismet/GameplayStatics.h"
 #include "TrainerPartActor.h"
 #include "TrainerStyle.h"
 #include "Engine/StaticMeshActor.h"
@@ -197,7 +198,10 @@ void ATrainerProcedureManager::Tick(float DeltaSeconds)
 		// first frame: every part knows its place by now
 		HandsOn = GetWorld()->SpawnActor<ATrainerHandsOn>();
 		HandsOn->Setup(this);
-		GetWorld()->SpawnActor<ATrainerWarehouse>();
+		if (!UGameplayStatics::GetActorOfClass(this, ATrainerWarehouse::StaticClass()))
+		{
+			GetWorld()->SpawnActor<ATrainerWarehouse>();
+		}
 	}
 	if (Phase == ETrainerPhase::FaultRunning && GetWorld()->GetTimeSeconds() >= TripAt)
 	{

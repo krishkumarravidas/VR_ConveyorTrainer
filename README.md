@@ -60,7 +60,7 @@ The cell pauses whenever the line stops.
 ![Packing cell](Docs/Screenshots/12_packing_line.png)
 
 ### Warehouse
-The hall is dressed as a small warehouse: pallet racking, cartons and drums on pallets, a forklift, a pallet jack, dock doors, parts shelves, carts, bins, fire points and floor lines. It is scenery only. The robots, tool bench and warehouse are created when you press Play, so they do not show in the editor view.
+The hall is dressed as a small warehouse: pallet racking, cartons and drums on pallets, a forklift, a pallet jack, dock doors, parts shelves, carts, bins, fire points and floor lines. It is scenery only. The robots and tool bench are created when you press Play, so they do not show in the editor view.
 
 ![Warehouse around the line](Docs/Screenshots/16_warehouse.png)
 

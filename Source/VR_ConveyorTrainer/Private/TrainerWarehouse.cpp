@@ -59,6 +59,29 @@ ATrainerWarehouse::ATrainerWarehouse()
 void ATrainerWarehouse::BeginPlay()
 {
 	Super::BeginPlay();
+	if (Parts.Num() == 0)
+	{
+		Build();
+	}
+}
+
+void ATrainerWarehouse::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	Build();
+}
+
+void ATrainerWarehouse::Build()
+{
+	for (USceneComponent* Part : Parts)
+	{
+		if (Part)
+		{
+			Part->DestroyComponent();
+		}
+	}
+	Parts.Reset();
+	Blockers.Reset();
 	TArray<UInstancedStaticMeshComponent*> Comps;
 	Comps.SetNumZeroed(Num);
 	for (const FPlace& P : Places)
@@ -70,7 +93,8 @@ void ATrainerWarehouse::BeginPlay()
 		}
 		if (!Comps[P.Prop])
 		{
-			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
+			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
+			Parts.Add(C);
 			C->SetMobility(EComponentMobility::Movable);
 			C->SetupAttachment(RootComponent);
 			C->SetStaticMesh(Mesh);
@@ -87,7 +111,8 @@ void ATrainerWarehouse::BeginPlay()
 		}
 		const FBox B = Mesh->GetBoundingBox().TransformBy(T);
 		Blockers.Add(B);
-		UBoxComponent* Block = NewObject<UBoxComponent>(this);
+		UBoxComponent* Block = NewObject<UBoxComponent>(this, NAME_None, RF_Transient);
+		Parts.Add(Block);
 		Block->SetupAttachment(RootComponent);
 		Block->SetBoxExtent(Mesh->GetBoundingBox().GetExtent());
 		Block->SetCollisionProfileName(TEXT("BlockAll"));
