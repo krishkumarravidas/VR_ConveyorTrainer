@@ -1,5 +1,6 @@
 #include "TrainerPartActor.h"
 #include "TrainerProcedureManager.h"
+#include "TrainerHandsOn.h"
 #include "TrainerStyle.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -76,6 +77,81 @@ void ATrainerPartActor::CaptureTargets()
 	}
 	SavedMaterialStart.Add(SavedMaterials.Num());
 	PressBase = ClosedTransforms;
+	FBox B(ForceInit);
+	for (AActor* T : Targets)
+	{
+		FVector O, E;
+		T->GetActorBounds(false, O, E);
+		B += FBox(O - E, O + E);
+	}
+	if (B.IsValid)
+	{
+		ClosedBox = B;
+	}
+}
+
+FTransform ATrainerPartActor::GetPoseAt(int32 Index, float Alpha) const
+{
+	FTransform X = GetClosedTransform(Index);
+	if (OpenTransforms.IsValidIndex(Index))
+	{
+		X.Blend(GetClosedTransform(Index), OpenTransforms[Index], Alpha);
+	}
+	return X;
+}
+
+FBox ATrainerPartActor::GetZoneBox() const
+{
+	return TouchZone->Bounds.GetBox();
+}
+
+void ATrainerPartActor::BeginManual()
+{
+	if (!bManual)
+	{
+		bManual = true;
+		ManualBase.Reset();
+		for (AActor* T : Targets)
+		{
+			ManualBase.Add(T->GetActorTransform());
+		}
+	}
+}
+
+void ATrainerPartActor::SetCarried(const FTransform& FirstTarget)
+{
+	BeginManual();
+	for (int32 i = 0; i < Targets.Num(); ++i)
+	{
+		FTransform X = i == 0 ? FirstTarget : ClosedTransforms[i].GetRelativeTransform(ClosedTransforms[0]) * FirstTarget;
+		X.SetScale3D(ClosedTransforms[i].GetScale3D());
+		Targets[i]->SetActorTransform(X);
+	}
+}
+
+void ATrainerPartActor::SetPreview(float Alpha)
+{
+	BeginManual();
+	for (int32 i = 0; i < Targets.Num(); ++i)
+	{
+		Targets[i]->SetActorTransform(GetPoseAt(i, Alpha));
+	}
+}
+
+void ATrainerPartActor::EndManual()
+{
+	if (!bManual)
+	{
+		return;
+	}
+	bManual = false;
+	OpenAlpha = bOpen ? 1.f : 0.f;
+	SettleAlpha = 0.f;
+	SettleFrom.Reset();
+	for (AActor* T : Targets)
+	{
+		SettleFrom.Add(T->GetActorTransform());
+	}
 }
 
 void ATrainerPartActor::BuildZone()
@@ -125,6 +201,7 @@ void ATrainerPartActor::BuildMarkers()
 
 void ATrainerPartActor::SetMarkersVisible(bool bVisible)
 {
+	bVisible = bVisible && bUseMarkerBoxes;
 	for (UStaticMeshComponent* C : MarkerComps)
 	{
 		if (C)
@@ -228,6 +305,21 @@ void ATrainerPartActor::ReleasePress()
 void ATrainerPartActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bManual)
+	{
+		return;
+	}
+	if (SettleAlpha < 1.f)
+	{
+		SettleAlpha = FMath::Min(1.f, SettleAlpha + DeltaSeconds * 4.f);
+		for (int32 i = 0; i < Targets.Num() && i < SettleFrom.Num(); ++i)
+		{
+			FTransform X;
+			X.Blend(SettleFrom[i], OpenTransforms.IsValidIndex(i) || !ManualBase.IsValidIndex(i) ? GetPoseAt(i, OpenAlpha) : ManualBase[i], FMath::SmoothStep(0.f, 1.f, SettleAlpha));
+			Targets[i]->SetActorTransform(X);
+		}
+		return;
+	}
 	const float Goal = bOpen ? 1.f : 0.f;
 	if (FMath::IsNearlyEqual(OpenAlpha, Goal) || OpenTransforms.Num() == 0)
 	{
@@ -339,6 +431,8 @@ void ATrainerPartActor::ResetPart()
 	bOpen = false;
 	bLatched = false;
 	OpenAlpha = 0.f;
+	bManual = false;
+	SettleAlpha = 1.f;
 	ActionIndex = 0;
 	for (int32 i = 0; i < Targets.Num(); ++i)
 	{
@@ -379,7 +473,12 @@ void ATrainerPartActor::SetHovered_Implementation(bool bInHovered)
 
 void ATrainerPartActor::Interact_Implementation()
 {
-	if (Manager.IsValid())
+	ATrainerHandsOn* Work = Manager.IsValid() ? Manager->GetHandsOn() : nullptr;
+	if (Work && Work->NeedsHands(this))
+	{
+		Work->Explain(this); // touching it is not doing it
+	}
+	else if (Manager.IsValid())
 	{
 		Manager->TryPartAction(this);
 	}

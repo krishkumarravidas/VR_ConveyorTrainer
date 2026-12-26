@@ -14,8 +14,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FTrainerPackEvent, FName, Event, FV
 
 /**
  * Automated end-of-line packing cell, fed by the pallet flow.
- *  1. Every pallet fixture holds the product: a machined aluminium end cover, seated in the fixture nest. At the end of the gravity outfeed a pick-and-place
- *     gantry's vacuum cups lift the cover out of the nest; the empty pallet then drops into the return bin (and goes back to the infeed).
+ *  1. Every pallet fixture holds the product: a small electric motor, built up by ATrainerAssemblyLine on the way. At the end of the gravity outfeed a
+ *     pick-and-place gantry's two jaws lift the finished motor out of the nest; the empty pallet then drops into the return bin (and goes back to the infeed).
  *  2. A box erector folds a carton from a stack of flat blanks onto the packing conveyor, which indexes it under the gantry.
  *  3. The gantry lowers the part into the carton.
  *  4. Lid station: a lid drops onto the carton.   5. Taping head: tape runs over the lid.
@@ -58,14 +58,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Packing|Look") TObjectPtr<UMaterialInterface> GuardMaterial;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Packing|Look") TObjectPtr<UMaterialInterface> PartMaterial;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Packing|Look") TObjectPtr<UMaterialInterface> DarkMaterial;
-	/** Machined aluminium of the product (the end cover held in each pallet fixture). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Packing|Look") TObjectPtr<UMaterialInterface> ProductMaterial;
 
 	UPROPERTY(BlueprintAssignable, Category = "Packing")
 	FTrainerPackEvent OnPackEvent;
 
 	/** Called by the flow while a pallet waits at the end of the outfeed: true once its part has been lifted off. */
 	bool ReleaseAtEnd(int32 Carrier);
+
+	/** How far the motor on this pallet is built: 0 bare housing, 1 + stator, 2 + rotor, 3 + end cover and screws. */
+	int32 GetStage(int32 Carrier) const { return Stages.IsValidIndex(Carrier) ? Stages[Carrier] : 3; }
+	void SetStage(int32 Carrier, int32 Stage) { if (Stages.IsValidIndex(Carrier)) { Stages[Carrier] = Stage; } }
+
+	/** Where the motor on this pallet sits (world). */
+	FTransform GetMotorTransform(int32 Carrier) const { return ProductOnFixture(Carrier); }
+
+	/** Nest floor centre, fixture-local. */
+	static FVector MotorOnFixture();
 
 	UFUNCTION(BlueprintPure, Category = "Packing")
 	int32 GetBoxesPacked() const { return BoxesPacked; }
@@ -120,7 +128,7 @@ private:
 	void PoseGantry();
 	FVector PartGripLocal(int32 Carrier) const;
 	TArray<TObjectPtr<UStaticMeshComponent>> MakeProduct();
-	void PoseProduct(const TArray<TObjectPtr<UStaticMeshComponent>>& P, const FTransform& Base, bool bVisible);
+	void PoseProduct(const TArray<TObjectPtr<UStaticMeshComponent>>& P, const FTransform& Base, bool bVisible, int32 Stage = 3);
 	FTransform ProductOnFixture(int32 Carrier) const;
 	FVector SlotLocal(int32 Slot) const;
 	int32 CartonAtPack() const;
@@ -141,8 +149,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> TapeHead;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Blanks;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> RuntimeComps;
-	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> StemA;
-	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> StemB;
 	/** Components of each pallet's product (also held in RuntimeComps). */
 	TArray<TArray<TObjectPtr<UStaticMeshComponent>>> CarrierProducts;
 	TArray<TWeakObjectPtr<AActor>> Fixtures;
@@ -153,14 +159,17 @@ private:
 
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CubeMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMesh> CylMesh;
+	/** Housing, stator, rotor, end cover, screws. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> MotorMeshes;
 
 	TWeakObjectPtr<ATrainerLineFlow> Flow;
 	TArray<FCarton> Cartons;
 	TArray<EPart> PartState;
+	TArray<int32> Stages;
 
 	EGantry G = EGantry::Home;
 	float GY = 0.f;      // carriage position along local Y
-	float PickX = 0.f;   // where the current cover sits (local), set when a pick starts
+	float PickX = 0.f;   // where the current motor sits (local), set when a pick starts
 	float PickY = 110.f;
 	float GZ = 0.f;      // gripper bottom height
 	float GOpen = 1.f;   // fingers 1 = open

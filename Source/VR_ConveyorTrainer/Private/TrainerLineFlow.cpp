@@ -1,6 +1,7 @@
 #include "TrainerLineFlow.h"
 #include "TrainerProcedureManager.h"
 #include "TrainerPartActor.h"
+#include "TrainerAssemblyLine.h"
 #include "TrainerPackingLine.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -195,6 +196,24 @@ void ATrainerLineFlow::BeginPlay()
 			Place(i, L + FVector(0, 0, Runs[i].BaseZOffset), Dir.Rotation());
 		}
 	}
+
+	// The motor assembly stations stand at the stop gates.
+	if (Packer.IsValid() && Gates.Num() > 0)
+	{
+		for (TActorIterator<ATrainerAssemblyLine> It(GetWorld()); It; ++It)
+		{
+			Assembler = *It;
+			break;
+		}
+		if (!Assembler.IsValid())
+		{
+			Assembler = GetWorld()->SpawnActor<ATrainerAssemblyLine>();
+		}
+		if (Assembler.IsValid())
+		{
+			Assembler->Setup(this, Packer.Get());
+		}
+	}
 }
 
 bool ATrainerLineFlow::PartFault(FName PartId) const
@@ -303,7 +322,9 @@ void ATrainerLineFlow::Tick(float Dt)
 		if (G.Holding != INDEX_NONE && bMoving)
 		{
 			G.HeldFor += Dt;
-			if (G.HeldFor >= G.DwellSeconds)
+			// a station keeps its pallet until the part is fitted
+			const int32 GateIndex = UE_PTRDIFF_TO_INT32(&G - Gates.GetData());
+			if (G.HeldFor >= G.DwellSeconds && (!Assembler.IsValid() || Assembler->IsStationDone(GateIndex, G.Holding)))
 			{
 				G.Releasing = G.Holding;
 				G.Holding = INDEX_NONE;

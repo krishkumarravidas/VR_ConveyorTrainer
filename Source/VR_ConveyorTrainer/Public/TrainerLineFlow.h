@@ -198,6 +198,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Flow")
 	float GetPathLength() const { return Cum.Num() ? Cum.Last() : 0.f; }
 
+	/** Point on the conveyor surface at a path distance, and the travel direction there. */
+	FVector GetPointAt(float S, FVector& OutDir) const { return PointAt(S, &OutDir); }
+
 private:
 	enum class EState : uint8 { Queued, OnLine, Falling, InBin };
 
@@ -230,6 +233,7 @@ private:
 	TArray<FRun> Runs;
 	TWeakObjectPtr<ATrainerProcedureManager> Manager;
 	TWeakObjectPtr<class ATrainerPackingLine> Packer;
+	TWeakObjectPtr<class ATrainerAssemblyLine> Assembler;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> BeltMIDs;
 	TMap<FName, float> SectionTravel;

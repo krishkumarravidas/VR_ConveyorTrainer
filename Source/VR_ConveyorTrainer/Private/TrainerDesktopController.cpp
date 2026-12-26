@@ -1,5 +1,6 @@
 #include "TrainerDesktopController.h"
 #include "TrainerInteractable.h"
+#include "TrainerHandsOn.h"
 #include "TrainerPartActor.h"
 #include "TrainerProcedureManager.h"
 #include "Camera/PlayerCameraManager.h"
@@ -120,7 +121,8 @@ void ATrainerDesktopController::PlayerTick(float DeltaTime)
 	}
 
 	UpdateFocus();
-	if (WasInputKeyJustPressed(EKeys::E) && Focus.IsValid())
+	ATrainerHandsOn* Work = Manager.IsValid() ? Manager->GetHandsOn() : nullptr;
+	if (WasInputKeyJustPressed(EKeys::E) && !(Work && Work->DesktopUse(Focus.Get())) && Focus.IsValid())
 	{
 		ITrainerInteractable::Execute_Interact(Focus.Get());
 	}

@@ -94,5 +94,6 @@ private:
 	FString AttachMode = TEXT("None");
 	float AttachRetry = 0.f;
 	double FeedbackUntil = 0.0;
+	FString LastWorkHint;
 	FString LastTitle, LastBody, LastFooter;
 };

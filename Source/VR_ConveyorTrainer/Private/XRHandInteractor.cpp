@@ -83,6 +83,14 @@ void AXRHandInteractor::BeginPlay()
 	}
 }
 
+void AXRHandInteractor::SetGloved(bool bOn)
+{
+	if (HandMID)
+	{
+		HandMID->SetVectorParameterValue(TEXT("Color"), bOn ? FLinearColor(0.9f, 0.25f, 0.03f) : TrainerStyle::Hand);
+	}
+}
+
 bool AXRHandInteractor::IsInteractable(AActor* Actor)
 {
 	return Actor && Actor->Implements<UTrainerInteractable>() && ITrainerInteractable::Execute_CanInteract(Actor);

@@ -1,13 +1,13 @@
 # VR Conveyor Belt Inspection & Fault-Diagnosis Trainer
 
-A VR prototype for Meta Quest with two trainers. The **U-line fault trainer** has the trainee repair five faults on a running production line, step by step. The **inspection trainer** teaches the basic parts of a conveyor and how to spot and report a fault. Both can also be played on a PC without a headset. Built for the AR/VR Tech Team 7-day industry showcase (Project 02).
+A VR prototype for Meta Quest with two trainers. The **U-line fault trainer** has the trainee repair five faults on a running production line by hand: put on safety gear, lock the line off, pick up the right tool, undo the bolts, fix the fault and close up again. The **inspection trainer** teaches the basic parts of a conveyor and how to spot and report a fault. Both can also be played on a PC without a headset. Built for the AR/VR Tech Team 7-day industry showcase (Project 02).
 
 > **Simulation only.** This is procedural familiarization. It is not a real lockout/tagout procedure and not a safety certification or training accreditation.
 
 ## What's in the project
 | Level | What it is | Input |
 |---|---|---|
-| `Content/Maps/L_ULine` | **U-line fault trainer (VR).** A running production line with 5 repair procedures, audio and an automated packing cell | Hands or controllers (poke) |
+| `Content/Maps/L_ULine` | **U-line fault trainer (VR).** A running line that builds small electric motors, with 5 hands-on repairs, audio and an automated packing cell. This is the map the project opens with | Hands or controllers (grab, turn, press) |
 | `Content/Maps/L_ULine_Desktop` | The same line and faults, for a PC without a headset | Keyboard and mouse |
 | `Content/Assests/Maps/L_ConveyorTrainer` | The original inspection trainer: name 3 parts, find the fault, report it | Hands or controllers, or desktop |
 | `Content/Assests/Maps/L_ConveyorTrainer_Playtest` | The inspection trainer with a stats board and run log | Same |
@@ -15,7 +15,14 @@ A VR prototype for Meta Quest with two trainers. The **U-line fault trainer** ha
 ![U-line overview](Docs/Screenshots/09_uline_overview.png)
 
 ## U-line fault trainer
-Pallets travel from the infeed, through a roller buffer and a station belt, round a U-turn and down a gravity outfeed to the packing cell. Stop gates space them out, and the whole line stops when it trips.
+The line builds a small electric motor. Pallets travel from the infeed, through a roller buffer and three robot stations, round a U-turn and down a gravity outfeed to the packing cell. Stop gates hold each pallet until its robot is done, and the whole line stops when it trips.
+
+### Robot assembly stations
+1. **Stator:** a robot arm takes a wound stator from its chute and lowers it into the motor housing.
+2. **Rotor:** the second arm fits the rotor and shaft.
+3. **Cover + screws:** the third arm sets the end cover on, and four spindles drive the screws.
+
+![Robot station 1: stator into the housing](Docs/Screenshots/14_robot_stations.png)
 
 ### Five faults
 1. Photo eye fault (buffer zone 2)
@@ -24,35 +31,46 @@ Pallets travel from the infeed, through a roller buffer and a station belt, roun
 4. Torn belt splice (station belt)
 5. Motor overload (station belt drive)
 
-Each fault develops while the line runs, then trips it. The trainee follows a step-by-step repair: stop, isolate, fit a padlock and tag, prove it is dead, open the guard or cover, find and fix the fault, close up, remove the lock and restart. A wrong-order action is caught and counted, and the current step is repeated.
+Each fault develops while the line runs, then trips it. The trainee puts on a helmet and glasses, stops and isolates the line, fits a padlock and tag, proves it is dead, puts on gloves, opens the guard, finds and fixes the fault, closes up, removes the lock and restarts. A wrong-order action is caught and counted, and the current step is repeated.
 
-![Desktop: seized roller procedure](Docs/Screenshots/10_uline_desktop_fault.png)
+### Hands-on work
+Touching a part does not finish a step; the job has to be done. STOP, START, RESET and the E-stops are still buttons.
+- **Tool bench:** helmet, glasses, gloves, spanner, screwdriver, belt cutter, brush, cloth, padlock and tag, belt clamps, a new splice and a new roller. All of them can be picked up.
+- **Bolts and screws:** fit the right tool on each head and turn it, anticlockwise to loosen and clockwise to tighten. Then lift the guard off and put it down.
+- **Other jobs:** turn the isolator handle, hang the padlock, straighten and wipe the photo eye, swap the roller, clamp, cut and splice the belt, brush the motor.
+- **Safety gear:** helmet and glasses come first. Gloves go on only once the line is proved dead, because gloves near moving rollers can drag a hand in.
+- **How-to help:** picking up an item shows and speaks how to use it. A yellow arrow points at what is needed next, and a yellow copy of the tool shows the movement.
+
+![Tool bench with safety gear](Docs/Screenshots/15_tool_bench.png)
+![Desktop: loosening the chain guard bolts](Docs/Screenshots/10_uline_desktop_fault.png)
 
 ### In VR
 - A yellow stand behind the start position has a button for each fault, plus free play.
 - The checklist is a clipboard fixed above the left hand. Without a headset it sits at the lower left of the view.
 
-![VR map: fault stand and checklist (shown without a headset)](Docs/Screenshots/11_uline_vr_stand.png)
-
 ### Automated packing cell
-1. Each pallet fixture carries an aluminium end cover.
-2. A gantry with vacuum cups lifts the cover out of its fixture. The empty pallet drops into the return bin and goes back to the infeed.
-3. A box erector folds a carton, and the cover is set down on a foam insert inside it.
+1. Each pallet fixture arrives with a finished motor.
+2. A gantry with a two-jaw gripper lifts the motor out of its fixture. The empty pallet drops into the return bin and goes back to the infeed.
+3. A box erector folds a carton, and the motor is set down on a foam insert inside it.
 4. The carton gets a lid, then tape.
 5. Boxes are stacked eight to a pallet, then the stack is shipped and a new one starts.
 
 The cell pauses whenever the line stops.
 
 ![Packing cell](Docs/Screenshots/12_packing_line.png)
-![Pick and place: grip, lift, lower, release](Docs/Screenshots/13_packing_sequence.png)
+
+### Warehouse
+The hall is dressed as a small warehouse: pallet racking, cartons and drums on pallets, a forklift, a pallet jack, dock doors, parts shelves, carts, bins, fire points and floor lines. It is scenery only. The robots, tool bench and warehouse are created when you press Play, so they do not show in the editor view.
+
+![Warehouse around the line](Docs/Screenshots/16_warehouse.png)
 
 ### Audio
-Machine sounds, alarms and feedback sounds, plus 81 spoken lines that read out each step.
+Machine sounds, alarms and feedback sounds, plus 104 spoken lines that read out each step and explain each tool.
 
 ### What has been tested
-- Automated runs in the editor, without a headset, on both U-line maps. The packing cell packs, stacks and ships, stops when the line trips, and resumes.
-- The full seized roller procedure on both maps, and all five procedures on the desktop map.
-- **Not tested yet:** the U-line on a Quest (poking parts, clipboard position, frame rate). There is no Quest build from UE 5.9 yet.
+- Automated runs in the editor, without a headset. All five repairs run from start to finish on both U-line maps: with simulated hands on the VR map, and with keyboard and mouse input on the desktop map.
+- In a long run the line built 22 motors and shipped 16, stopped when a fault tripped it, and carried on afterwards.
+- **Not tested yet:** the U-line on a Quest (grabbing and turning with real hands or controllers, clipboard position, frame rate). There is no Quest build from UE 5.9 yet.
 
 ## Problem
 New maintenance technicians often meet real equipment before they can name its parts or follow a fault-reporting workflow. This prototype lets a trainee practise that workflow safely in VR first: identify the main conveyor components, spot an obvious fault, and choose a sensible high-level response (report and escalate to qualified maintenance). The U-line then lets them rehearse the order of a full repair, from stopping and isolating the line to restarting it.
@@ -116,9 +134,14 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
   - WASD to walk
   - Hold right mouse to look around
   - Aim the dot and left-click to touch. The dot turns yellow when something is in reach.
+- **`L_ULine` (VR), extra:**
+  - Pinch, make a fist or squeeze the grip button to pick something up; let go to put it back
+  - Bring the helmet and glasses to your head, and pull the gloves onto your other hand
+  - Put the tool on a bolt and turn your hand
 - **`L_ULine_Desktop`:**
   - WASD to walk, mouse to look, C or Ctrl to crouch
-  - E to use the part you are looking at
+  - E to pick up, wear, fit or put down what you are looking at, and to press buttons
+  - Hold the left mouse button and drag to turn a tool, wipe, or swing a handle or door
   - 1 to 5 to start a fault, 0 for free play
 
 ## Playtesting
@@ -130,15 +153,16 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
 ## Assets & licences
 - Kenney Factory Kit 3.0 by Kenney (kenney.nl), CC0 1.0. Licence text: `Licenses/Kenney_FactoryKit_License.txt`
 - Unreal Engine VR Template content, used under the Unreal Engine licence.
+- Motor, robot, tool, safety gear and warehouse models were made for this project in Blender.
 - U-line machine sounds were synthesised with Python. The spoken lines were made with Windows text-to-speech (Microsoft Zira).
 
 ## Limitations
 - Simulation only. Not a real lockout/tagout procedure and not a safety certification.
 - Inspection trainer: one scene, one fault per round, one diagnosis decision.
-- U-line: five fixed fault procedures. Repairs are simplified to one action per step.
+- U-line: five fixed fault procedures. Repairs are simplified: bolts stay in their guard, and tools do not simulate torque.
 - No physics-based mechanical simulation, torque specifications or working electrical system.
-- Tested on desktop only so far. Fingertip poke, controller-tip poke and the hand-tracking manifest entries still need a Quest test.
-- In VR, parts must be reached physically (poke only). In the inspection trainer the roller ends are at about 55 cm, so trainees need to bend down a little. Check that this is comfortable on device.
+- Tested on desktop only so far. Fingertip poke, controller-tip poke, grabbing and the hand-tracking manifest entries still need a Quest test.
+- In VR, parts must be reached physically. In the inspection trainer the roller ends are at about 55 cm, so trainees need to bend down a little. Check that this is comfortable on device.
 - The inspection level has about 170 separate mesh actors and 4 movable lights. Check frame rate on a Quest 2 and merge meshes or bake lighting if needed.
 - Trainer logic is written in C++ and exposed to Blueprint (events, dispatchers and editable properties), rather than drawn as a Blueprint graph.
 - The inspection level's lights are movable (no baked lighting yet).
@@ -160,7 +184,10 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
 - `XRHandInteractor`: poke-only input for hands, controller tips and desktop click; one touch path for all three
 - `TrainerProcedureManager` / `TrainerProcedureTypes` / `TrainerPartActor`: the U-line faults, their repair steps, and the parts you act on
 - `TrainerLineFlow`: pallets, stop gates, rollers and belts on the U-line
+- `TrainerHandsOn`: the tool bench, safety gear, tools, bolts and hand movements
+- `TrainerAssemblyLine`: the three robot stations
 - `TrainerPackingLine`: the packing cell
+- `TrainerWarehouse`: the warehouse scenery
 - `TrainerAudio`: machine sounds and the spoken step queue
 - `TrainerVRConsole`: the VR fault stand and the hand clipboard
 - `TrainerDesktopController` / `TrainerDesktopHUD` / `TrainerDesktopGameMode`: desktop controls and on-screen checklist
@@ -169,7 +196,7 @@ Novice or trainee maintenance technicians in manufacturing and facilities settin
 - `TrainerButton` / `TrainerPanel`: industrial push buttons and whiteboard / clipboard / sign boards
 
 ## Next steps
-- Package the U-line map to Quest and test hands and controllers. Tune poke radius, text size and the roller height on the device.
+- Package the U-line map to Quest and test hands and controllers. Tune poke and grab distances, text size and the roller height on the device.
 - Record the backup demo video and finalise this README
 - Have the instructor review the checklist wording
 - Possible later work: data logging for the U-line

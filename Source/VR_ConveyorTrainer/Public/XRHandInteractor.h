@@ -87,6 +87,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Input")
 	TObjectPtr<UStaticMeshComponent> AimDot;
 
+public:
+	/** Joints take the glove colour. */
+	void SetGloved(bool bOn);
+
 private:
 	struct FTipState
 	{

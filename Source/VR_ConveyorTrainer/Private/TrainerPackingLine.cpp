@@ -17,9 +17,8 @@ namespace Pack
 	const float Stops[] = { 0.f, 150.f, 245.f, 450.f }; // pack, lid, tape, exit
 	constexpr float StackX = 545.f;
 	constexpr float CL = 44.f, CW = 40.f, CH = 26.f, Wall = 1.2f; // carton
-	// Product: machined end cover. Origin = centre of its underside.
-	constexpr float PartL = 14.f, PartW = 13.f, BodyH = 4.f, BossD = 8.f, BossH = 3.5f;
-	constexpr float CupX = 5.5f;   // vacuum cups sit on the body top either side of the boss
+	// Product: small electric motor. Origin = centre of its underside; the jaws close on the finned barrel.
+	constexpr float BarrelR = 5.95f, JawT = 1.2f, JawBottom = 5.5f, JawLen = 13.5f, JawOpen = 2.2f;
 	const FVector OnFixture(-2.f, 0.f, 1.5f); // nest floor centre, fixture-local (pocket x -9..5, y -7..7)
 	constexpr float Foam = 2.f;    // foam insert in the carton
 	constexpr float SlowZone = 12.f, SlowSpeed = 20.f;
@@ -113,18 +112,15 @@ ATrainerPackingLine::ATrainerPackingLine()
 	}
 	Carriage = AddBox(TEXT("Gantry_Carriage"), FVector(0, 0, CarriageZ), FVector(92.f, 16.f, 8.f), DarkMaterial, false);
 	Column = AddBox(TEXT("Gantry_Column"), FVector::ZeroVector, FVector(6.f, 6.f, 50.f), SteelMaterial, false);
-	Gripper = AddBox(TEXT("Gantry_Gripper"), FVector::ZeroVector, FVector(18.f, 7.f, 2.f), DarkMaterial, false);
-	// vacuum gripper: two suction cups on stems
-	FingerA = AddCyl(TEXT("Gantry_CupA"), FVector::ZeroVector, 3.4f, 1.6f, nullptr);
-	FingerB = AddCyl(TEXT("Gantry_CupB"), FVector::ZeroVector, 3.4f, 1.6f, nullptr);
-	if (UMaterialInterface* Black = FindMat(TEXT("/Game/ConveyorKit/Meshes/M_Plastic_Black.M_Plastic_Black")))
+	// two-jaw gripper that closes on the motor's barrel
+	Gripper = AddBox(TEXT("Gantry_Gripper"), FVector::ZeroVector, FVector(7.f, 20.f, 2.f), DarkMaterial, false);
+	FingerA = AddBox(TEXT("Gantry_JawA"), FVector::ZeroVector, FVector(4.f, JawT, JawLen), SteelMaterial, false);
+	FingerB = AddBox(TEXT("Gantry_JawB"), FVector::ZeroVector, FVector(4.f, JawT, JawLen), SteelMaterial, false);
+	for (const TCHAR* Name : { TEXT("SM_Motor_Housing"), TEXT("SM_Motor_Stator"), TEXT("SM_Motor_Rotor"), TEXT("SM_Motor_EndCover"), TEXT("SM_Motor_Screws") })
 	{
-		FingerA->SetMaterial(0, Black);
-		FingerB->SetMaterial(0, Black);
+		ConstructorHelpers::FObjectFinder<UStaticMesh> M(*FString::Printf(TEXT("/Game/Trainer/Motor/%s.%s"), Name, Name));
+		MotorMeshes.Add(M.Object);
 	}
-	StemA = AddCyl(TEXT("Gantry_StemA"), FVector::ZeroVector, 1.2f, 3.4f, SteelMaterial);
-	StemB = AddCyl(TEXT("Gantry_StemB"), FVector::ZeroVector, 1.2f, 3.4f, SteelMaterial);
-	ProductMaterial = FindMat(TEXT("/Game/ConveyorKit/Meshes/M_Pallet_Alu.M_Pallet_Alu"));
 }
 
 UStaticMeshComponent* ATrainerPackingLine::AddBox(FName Name, const FVector& Centre, const FVector& Size, UMaterialInterface* Mat, bool bCollide)
@@ -257,12 +253,12 @@ void ATrainerPackingLine::BeginPlay()
 		BeltMID = UMaterialInstanceDynamic::Create(BeltMaterial, this);
 		Belt->SetMaterial(0, BeltMID);
 	}
-	for (UStaticMeshComponent* C : { Carriage.Get(), Column.Get(), Gripper.Get(), FingerA.Get(), FingerB.Get(), StemA.Get(), StemB.Get(), ErectorArm.Get(), LidPlunger.Get(), TapeHead.Get() })
+	for (UStaticMeshComponent* C : { Carriage.Get(), Column.Get(), Gripper.Get(), FingerA.Get(), FingerB.Get(), ErectorArm.Get(), LidPlunger.Get(), TapeHead.Get() })
 	{
 		C->SetMobility(EComponentMobility::Movable);
 	}
 
-	// a finished part on every pallet
+	// a motor on every pallet (the assembly stations set how much of it is built)
 	const int32 N = Flow.IsValid() ? Flow->Carriers.Num() : 0;
 	for (int32 i = 0; i < N; ++i)
 	{
@@ -280,6 +276,7 @@ void ATrainerPackingLine::BeginPlay()
 		}
 		Fixtures.Add(Fix);
 		PartState.Add(EPart::OnPallet);
+		Stages.Add(3);
 	}
 
 	UMaterialInterface* FoamMat = TrainerStyle::MakeColorMID(this, FLinearColor(0.75f, 0.75f, 0.72f), true);
@@ -416,42 +413,32 @@ FVector ATrainerPackingLine::PartGripLocal(int32 Carrier) const
 	return GetActorTransform().InverseTransformPosition(ProductOnFixture(Carrier).GetLocation());
 }
 
-namespace Pack
+FVector ATrainerPackingLine::MotorOnFixture()
 {
-	// The end cover's pieces: offset of each centre from the underside centre, and size.
-	struct FPiece { bool bCyl; bool bDark; FVector Off; FVector Size; };
-	const FPiece Pieces[] = {
-		{ false, false, FVector(0, 0, BodyH * 0.5f), FVector(PartL, PartW, BodyH) },               // body
-		{ true,  false, FVector(0, 0, BodyH + BossH * 0.5f), FVector(BossD, BossD, BossH) },        // bearing boss
-		{ true,  true,  FVector(0, 0, BodyH + BossH + 0.05f), FVector(4.4f, 4.4f, 0.2f) },          // bore
-		{ true,  true,  FVector(-2.5f, 5.2f, BodyH + 0.05f), FVector(1.6f, 1.6f, 0.2f) },           // bolt holes
-		{ true,  true,  FVector(-2.5f, -5.2f, BodyH + 0.05f), FVector(1.6f, 1.6f, 0.2f) },
-		{ true,  true,  FVector(5.6f, 5.2f, BodyH + 0.05f), FVector(1.6f, 1.6f, 0.2f) },
-		{ true,  true,  FVector(5.6f, -5.2f, BodyH + 0.05f), FVector(1.6f, 1.6f, 0.2f) },
-		{ false, false, FVector(0, 0, BodyH + 0.6f), FVector(PartL - 1.f, 1.6f, 1.2f) },            // stiffening rib
-	};
+	return OnFixture;
 }
 
 TArray<TObjectPtr<UStaticMeshComponent>> ATrainerPackingLine::MakeProduct()
 {
 	TArray<TObjectPtr<UStaticMeshComponent>> Out;
-	for (const FPiece& Pc : Pieces)
+	for (UStaticMesh* M : MotorMeshes)
 	{
-		UStaticMeshComponent* C = MakeRuntime(Pc.bCyl ? CylMesh : CubeMesh, Pc.bDark ? DarkMaterial.Get() : ProductMaterial.Get());
-		C->SetRelativeScale3D(Pc.Size / 100.f);
-		Out.Add(C);
+		Out.Add(MakeRuntime(M, nullptr));
 	}
 	return Out;
 }
 
-void ATrainerPackingLine::PoseProduct(const TArray<TObjectPtr<UStaticMeshComponent>>& P, const FTransform& Base, bool bVisible)
+void ATrainerPackingLine::PoseProduct(const TArray<TObjectPtr<UStaticMeshComponent>>& P, const FTransform& Base, bool bVisible, int32 Stage)
 {
-	for (int32 i = 0; i < P.Num() && i < UE_ARRAY_COUNT(Pieces); ++i)
+	// housing, stator (out of sight once the cover is on), rotor, end cover, screws
+	const bool bShow[] = { true, Stage == 1 || Stage == 2, Stage >= 2, Stage >= 3, Stage >= 3 };
+	for (int32 i = 0; i < P.Num() && i < UE_ARRAY_COUNT(bShow); ++i)
 	{
-		P[i]->SetVisibility(bVisible);
-		if (bVisible)
+		const bool bOn = bVisible && bShow[i];
+		P[i]->SetVisibility(bOn);
+		if (bOn)
 		{
-			P[i]->SetWorldLocationAndRotation(Base.TransformPosition(Pieces[i].Off), Base.GetRotation());
+			P[i]->SetWorldLocationAndRotation(Base.GetLocation(), Base.GetRotation());
 		}
 	}
 }
@@ -470,7 +457,7 @@ void ATrainerPackingLine::Tick(float DeltaSeconds)
 	const bool bMoving = Flow.IsValid() ? Flow->IsMoving() : true;
 	const float Dt = bMoving ? FMath::Min(DeltaSeconds, 0.1f) : 0.f;
 
-	// a part goes back on every pallet that is re-fed at the infeed
+	// a bare housing goes on every pallet that is re-fed at the infeed
 	if (Flow.IsValid())
 	{
 		const TArray<float> D = Flow->GetCarrierDistances();
@@ -479,6 +466,7 @@ void ATrainerPackingLine::Tick(float DeltaSeconds)
 			if (D[i] == -1.f && PartState[i] == EPart::Packed)
 			{
 				PartState[i] = EPart::OnPallet;
+				Stages[i] = 0;
 			}
 		}
 	}
@@ -522,7 +510,7 @@ void ATrainerPackingLine::UpdateGantry(float Dt)
 			{
 				GCarrier = C;
 				GCarton = B;
-				// aim at the cover itself, not the pallet centre
+				// aim at the motor itself, not the pallet centre
 				const FVector GL = PartGripLocal(C);
 				PickX = GL.X;
 				PickY = GL.Y;
@@ -809,7 +797,7 @@ void ATrainerPackingLine::UpdateParts()
 		AActor* P = Flow->Carriers.IsValidIndex(i) ? Flow->Carriers[i].Pallet.Get() : nullptr;
 		if (PartState[i] == EPart::OnPallet && P && !P->IsHidden())
 		{
-			PoseProduct(CarrierProducts[i], ProductOnFixture(i), true);
+			PoseProduct(CarrierProducts[i], ProductOnFixture(i), true, Stages[i]);
 		}
 		else if (PartState[i] == EPart::Gripped)
 		{
@@ -825,24 +813,14 @@ void ATrainerPackingLine::UpdateParts()
 
 void ATrainerPackingLine::PoseGantry()
 {
-	// GZ = height of the product's underside; the cups touch the body top.
+	// GZ = height of the motor's underside; the jaws reach down either side of it.
 	const float A = FMath::Clamp(GY / FMath::Max(PickY, 1.f), 0.f, 1.f);
 	const float X = FMath::Lerp(0.f, PickX, A);
 	Carriage->SetRelativeLocation(FVector(PickOffset.X * 0.5f, GY, CarriageZ));
-	const float Squash = 1.f - 0.3f * (1.f - GOpen); // cups flatten a little under vacuum
-	const float CupH = 1.6f * Squash;
-	const float CupZ = GZ + BodyH + CupH * 0.5f;
-	const float StemZ = GZ + BodyH + CupH + 1.7f;
-	const float PlateZ = GZ + BodyH + CupH + 3.4f + 1.f;
-	for (int32 s = 0; s < 2; ++s)
-	{
-		const float Dx = s ? CupX : -CupX;
-		UStaticMeshComponent* Cup = s ? FingerB.Get() : FingerA.Get();
-		UStaticMeshComponent* Stem = s ? StemB.Get() : StemA.Get();
-		Cup->SetRelativeLocation(FVector(X + Dx, GY, CupZ));
-		Cup->SetRelativeScale3D(FVector(3.4f, 3.4f, CupH) / 100.f);
-		Stem->SetRelativeLocation(FVector(X + Dx, GY, StemZ));
-	}
+	const float JawY = BarrelR + JawT * 0.5f + JawOpen * GOpen;
+	FingerA->SetRelativeLocation(FVector(X, GY - JawY, GZ + JawBottom + JawLen * 0.5f));
+	FingerB->SetRelativeLocation(FVector(X, GY + JawY, GZ + JawBottom + JawLen * 0.5f));
+	const float PlateZ = GZ + JawBottom + JawLen + 1.f;
 	Gripper->SetRelativeLocation(FVector(X, GY, PlateZ));
 	const float ColLen = FMath::Max(CarriageZ - 4.f - (PlateZ + 1.f), 2.f);
 	Column->SetRelativeLocation(FVector(X, GY, PlateZ + 1.f + ColLen * 0.5f));

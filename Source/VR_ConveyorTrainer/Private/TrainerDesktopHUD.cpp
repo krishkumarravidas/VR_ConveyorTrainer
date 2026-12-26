@@ -1,8 +1,10 @@
 #include "TrainerDesktopHUD.h"
 #include "TrainerDesktopController.h"
+#include "TrainerHandsOn.h"
 #include "TrainerProcedureManager.h"
 #include "TrainerPartActor.h"
 #include "TrainerLineFlow.h"
+#include "TrainerAssemblyLine.h"
 #include "TrainerPackingLine.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -174,7 +176,8 @@ public:
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)
 					[
-						KeyCap(LOCTEXT("E", "E"), true)
+						SNew(SBorder).BorderImage(RoundSmall.Get()).BorderBackgroundColor(CAccent).Padding(FMargin(8.f, 2.f)).HAlign(HAlign_Center)
+						[ SNew(STextBlock).Text(this, &STrainerHud::GetPromptKey).Font(Font(TEXT("Bold"), 13)).ColorAndOpacity(FLinearColor(0.05f, 0.04f, 0.02f)) ]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
@@ -217,7 +220,8 @@ public:
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("WASD"), TEXT("Move")) ]
 					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("Mouse"), TEXT("Look")) ]
-					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("E"), TEXT("Use")) ]
+					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("E"), TEXT("Pick up / use / put down")) ]
+					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("Left mouse"), TEXT("Hold and drag: turn, wipe, swing")) ]
 					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("C / Ctrl"), TEXT("Crouch")) ]
 					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("1-5"), TEXT("Start a fault")) ]
 					+ SHorizontalBox::Slot().AutoWidth() [ Hint(TEXT("0"), TEXT("Free play")) ]
@@ -330,7 +334,10 @@ private:
 			ProgressRow->AddSlot().FillWidth(1.f).Padding(i ? 2.f : 0.f, 0.f, 0.f, 0.f)
 			[ SNew(SBorder).BorderImage(RoundSmall.Get()).BorderBackgroundColor(C) ];
 		}
-		for (int32 i = 0; i < N; ++i)
+		// The job in view: a couple of finished steps and what comes next.
+		const int32 Rows = 9;
+		const int32 FirstRow = FMath::Clamp(Cur - 2, 0, FMath::Max(0, N - Rows));
+		for (int32 i = FirstRow; i < FMath::Min(N, FirstRow + Rows); ++i)
 		{
 			const bool bDone = i < Cur;
 			const bool bNow = i == Cur && M->GetPhase() == ETrainerPhase::Procedure;
@@ -452,7 +459,13 @@ private:
 		{
 			return FText::GetEmpty();
 		}
-		return S->Steps.IsValidIndex(M->GetCurrentStep()) ? FText::FromString(S->Steps[M->GetCurrentStep()].Hint) : FText::GetEmpty();
+		FString T = S->Steps.IsValidIndex(M->GetCurrentStep()) ? S->Steps[M->GetCurrentStep()].Hint : FString();
+		const FString Now = M->GetHandsOn() ? M->GetHandsOn()->GetHint() : FString();
+		if (!Now.IsEmpty())
+		{
+			T += (T.IsEmpty() ? TEXT("") : TEXT("\n")) + FString(TEXT("> ")) + Now;
+		}
+		return FText::FromString(T);
 	}
 	EVisibility HintVisible() const { return GetStepHint().IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; }
 
@@ -503,6 +516,11 @@ private:
 		}
 		if (Owner.IsValid() && Owner->GetWorld())
 		{
+			for (TActorIterator<ATrainerAssemblyLine> It(Owner->GetWorld()); It; ++It)
+			{
+				Bits.Add(FString::Printf(TEXT("Motors built: %d"), It->GetMotorsBuilt()));
+				break;
+			}
 			for (TActorIterator<ATrainerPackingLine> It(Owner->GetWorld()); It; ++It)
 			{
 				Bits.Add(FString::Printf(TEXT("Boxes packed: %d  shipped: %d"), It->GetBoxesPacked(), It->GetBoxesShipped()));
@@ -511,6 +529,10 @@ private:
 		}
 		if (const ATrainerDesktopController* C = PC())
 		{
+			if (M && M->GetHandsOn())
+			{
+				Bits.Add(M->GetHandsOn()->GetSafetyGearText());
+			}
 			if (C->IsCrouching())
 			{
 				Bits.Add(TEXT("Crouching"));
@@ -525,11 +547,18 @@ private:
 		const ATrainerDesktopController* C = PC();
 		return C ? Cast<ATrainerPartActor>(C->GetFocus()) : nullptr;
 	}
-	FOptionalSize GetDotSize() const { return FocusPart() ? 10.f : 6.f; }
-	FSlateColor GetDotColor() const { return FocusPart() ? CAccent : FLinearColor(1, 1, 1, 0.75f); }
-	EVisibility PromptVisible() const { return FocusPart() ? EVisibility::Visible : EVisibility::Collapsed; }
-	FText GetPrompt() const { const ATrainerPartActor* P = FocusPart(); return P ? FText::FromString(P->GetNextPrompt()) : FText::GetEmpty(); }
-	FText GetPromptPart() const { const ATrainerPartActor* P = FocusPart(); return P ? FText::FromString(P->DisplayName) : FText::GetEmpty(); }
+	bool WorkPrompt(FString& T, FString& D, bool& bMouse) const
+	{
+		const ATrainerProcedureManager* M = Mgr();
+		return M && M->GetHandsOn() && M->GetHandsOn()->GetDesktopPrompt(FocusPart(), T, D, bMouse);
+	}
+	bool HasPrompt() const { FString T, D; bool b; return FocusPart() || WorkPrompt(T, D, b); }
+	FText GetPromptKey() const { FString T, D; bool b = false; return WorkPrompt(T, D, b) && b ? LOCTEXT("LMB", "LEFT MOUSE") : LOCTEXT("E", "E"); }
+	FOptionalSize GetDotSize() const { return HasPrompt() ? 10.f : 6.f; }
+	FSlateColor GetDotColor() const { return HasPrompt() ? CAccent : FLinearColor(1, 1, 1, 0.75f); }
+	EVisibility PromptVisible() const { return HasPrompt() ? EVisibility::Visible : EVisibility::Collapsed; }
+	FText GetPrompt() const { FString T, D; bool b; if (WorkPrompt(T, D, b)) { return FText::FromString(T); } const ATrainerPartActor* P = FocusPart(); return P ? FText::FromString(P->GetNextPrompt()) : FText::GetEmpty(); }
+	FText GetPromptPart() const { FString T, D; bool b; if (WorkPrompt(T, D, b)) { return FText::FromString(D); } const ATrainerPartActor* P = FocusPart(); return P ? FText::FromString(P->DisplayName) : FText::GetEmpty(); }
 
 	// ---- toast
 	void Msg(FString& T, FLinearColor& C, float& Age) const
